@@ -9,17 +9,42 @@ declare(strict_types=1);
 
 final class Student
 {
+    /** Columns the list view may sort by (allowlist — ORDER BY is never user input). */
+    public const SORTABLE_COLUMNS = ['id', 'nim', 'name', 'email', 'major', 'enrollment_year'];
+
     /**
-     * One page of students, newest first. Optional $search filters by name
-     * or NIM. $page is 1-based; $perPage is clamped to 1–100.
+     * Validate a requested sort (column + direction) against the allowlist.
+     * Unknown values fall back to the default: newest first (id DESC).
+     *
+     * @return array{0: string, 1: string} [column, direction]
+     */
+    public static function normalizeSort(string $column, string $direction): array
+    {
+        if (!in_array($column, self::SORTABLE_COLUMNS, true)) {
+            return ['id', 'desc'];
+        }
+
+        return [$column, strtolower($direction) === 'asc' ? 'asc' : 'desc'];
+    }
+
+    /**
+     * One page of students, newest first by default. Optional $search filters
+     * by name or NIM. $page is 1-based; $perPage is clamped to 1–100.
+     * $sortBy/$sortDir are validated against the allowlist by normalizeSort().
      *
      * @return array<int, array<string, mixed>>
      */
-    public static function all(?string $search = null, int $page = 1, int $perPage = 10): array
-    {
+    public static function all(
+        ?string $search = null,
+        int $page = 1,
+        int $perPage = 10,
+        string $sortBy = 'id',
+        string $sortDir = 'desc'
+    ): array {
         $page    = max(1, $page);
         $perPage = min(100, max(1, $perPage));
         $offset  = ($page - 1) * $perPage;
+        [$sortBy, $sortDir] = self::normalizeSort($sortBy, $sortDir);
 
         $sql = 'SELECT * FROM students';
 
@@ -27,7 +52,7 @@ final class Student
             $sql .= ' WHERE name LIKE :search OR nim LIKE :search';
         }
 
-        $sql .= ' ORDER BY id DESC LIMIT :limit OFFSET :offset';
+        $sql .= " ORDER BY {$sortBy} {$sortDir} LIMIT :limit OFFSET :offset";
 
         $stmt = db()->prepare($sql);
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * List students (+ search by name or NIM).
+ * List students (+ search by name or NIM, sortable columns).
  */
 
 declare(strict_types=1);
@@ -11,23 +11,47 @@ require_once __DIR__ . '/../src/Student.php';
 $pageTitle = 'Students';
 $search = trim($_GET['q'] ?? '');
 $filter = $search === '' ? null : $search;
+[$sortBy, $sortDir] = Student::normalizeSort($_GET['sort'] ?? 'id', $_GET['dir'] ?? 'desc');
 
 $perPage    = 10;
 $total      = Student::count($filter);
 $totalPages = max(1, (int) ceil($total / $perPage));
 $page       = min(max(1, (int) ($_GET['page'] ?? 1)), $totalPages);
-$students   = Student::all($filter, $page, $perPage);
+$students   = Student::all($filter, $page, $perPage, $sortBy, $sortDir);
 $firstShown = $total === 0 ? 0 : ($page - 1) * $perPage + 1;
 $lastShown  = min($total, $page * $perPage);
 
-/** Link to a list page, keeping the current search query. */
-$pageUrl = static function (int $p) use ($search): string {
+/** Link to a list page, keeping the current search query and sort. */
+$pageUrl = static function (int $p) use ($search, $sortBy, $sortDir): string {
     $params = ['page' => $p];
+    if ($search !== '') {
+        $params['q'] = $search;
+    }
+    if (!($sortBy === 'id' && $sortDir === 'desc')) {
+        $params['sort'] = $sortBy;
+        $params['dir']  = $sortDir;
+    }
+
+    return 'index.php?' . http_build_query($params);
+};
+
+/**
+ * Link for a sortable column header: clicking it sorts by that column,
+ * toggling the direction when it is already the active sort.
+ */
+$sortUrl = static function (string $column) use ($search, $sortBy, $sortDir): string {
+    $dir = ($column === $sortBy && $sortDir === 'asc') ? 'desc' : 'asc';
+    $params = ['sort' => $column, 'dir' => $dir];
     if ($search !== '') {
         $params['q'] = $search;
     }
 
     return 'index.php?' . http_build_query($params);
+};
+
+/** Arrow shown on the currently sorted column header. */
+$sortArrow = static function (string $column) use ($sortBy, $sortDir): string {
+    return $column === $sortBy ? ($sortDir === 'asc' ? ' ▲' : ' ▼') : '';
 };
 
 require_once __DIR__ . '/../includes/header.php';
@@ -43,6 +67,10 @@ require_once __DIR__ . '/../includes/header.php';
         <input type="search" name="q" class="form-control"
                placeholder="Search by name or NIM…" value="<?= e($search) ?>">
     </div>
+    <?php if (!($sortBy === 'id' && $sortDir === 'desc')): ?>
+        <input type="hidden" name="sort" value="<?= e($sortBy) ?>">
+        <input type="hidden" name="dir" value="<?= e($sortDir) ?>">
+    <?php endif; ?>
     <div class="col-auto">
         <button class="btn btn-outline-secondary" type="submit">Search</button>
         <?php if ($search !== ''): ?>
@@ -62,11 +90,11 @@ require_once __DIR__ . '/../includes/header.php';
             <thead class="table-light">
                 <tr>
                     <th>#</th>
-                    <th>NIM</th>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Major</th>
-                    <th>Year</th>
+                    <th><a href="<?= e($sortUrl('nim')) ?>" class="text-decoration-none text-reset">NIM<?= $sortArrow('nim') ?></a></th>
+                    <th><a href="<?= e($sortUrl('name')) ?>" class="text-decoration-none text-reset">Name<?= $sortArrow('name') ?></a></th>
+                    <th><a href="<?= e($sortUrl('email')) ?>" class="text-decoration-none text-reset">Email<?= $sortArrow('email') ?></a></th>
+                    <th><a href="<?= e($sortUrl('major')) ?>" class="text-decoration-none text-reset">Major<?= $sortArrow('major') ?></a></th>
+                    <th><a href="<?= e($sortUrl('enrollment_year')) ?>" class="text-decoration-none text-reset">Year<?= $sortArrow('enrollment_year') ?></a></th>
                     <th class="text-end">Actions</th>
                 </tr>
             </thead>
