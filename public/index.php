@@ -35,6 +35,20 @@ $pageUrl = static function (int $p) use ($search, $sortBy, $sortDir): string {
     return 'index.php?' . http_build_query($params);
 };
 
+/** Link to the CSV export, keeping the current search query and sort. */
+$exportUrl = static function () use ($search, $sortBy, $sortDir): string {
+    $params = [];
+    if ($search !== '') {
+        $params['q'] = $search;
+    }
+    if (!($sortBy === 'id' && $sortDir === 'desc')) {
+        $params['sort'] = $sortBy;
+        $params['dir']  = $sortDir;
+    }
+
+    return 'export.php' . ($params === [] ? '' : '?' . http_build_query($params));
+};
+
 /**
  * Link for a sortable column header: clicking it sorts by that column,
  * toggling the direction when it is already the active sort.
@@ -59,7 +73,10 @@ require_once __DIR__ . '/../includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">Students <small class="text-muted">(<?= $total ?>)</small></h1>
-    <a href="create.php" class="btn btn-primary">+ Add Student</a>
+    <div>
+        <a href="<?= e($exportUrl()) ?>" class="btn btn-outline-secondary">Export CSV</a>
+        <a href="create.php" class="btn btn-primary">+ Add Student</a>
+    </div>
 </div>
 
 <form method="get" class="row g-2 mb-3">
