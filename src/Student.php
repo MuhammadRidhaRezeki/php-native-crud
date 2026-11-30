@@ -67,6 +67,39 @@ final class Student
         return $stmt->fetchAll();
     }
 
+    /**
+     * All students matching the same $search/$sort as all(), with no
+     * pagination — used by the CSV export. Same search filter and the same
+     * allow-listed sort, so an export always matches what the list shows.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function exportRows(
+        ?string $search = null,
+        string $sortBy = 'id',
+        string $sortDir = 'desc'
+    ): array {
+        [$sortBy, $sortDir] = self::normalizeSort($sortBy, $sortDir);
+
+        $sql = 'SELECT id, nim, name, email, major, enrollment_year FROM students';
+
+        if ($search !== null && $search !== '') {
+            $sql .= ' WHERE name LIKE :search OR nim LIKE :search';
+        }
+
+        $sql .= " ORDER BY {$sortBy} {$sortDir}";
+
+        $stmt = db()->prepare($sql);
+
+        if ($search !== null && $search !== '') {
+            $stmt->bindValue(':search', '%' . $search . '%', PDO::PARAM_STR);
+        }
+
+        $stmt->execute();
+
+        return $stmt->fetchAll();
+    }
+
     /** @return array<string, mixed>|null */
     public static function find(int $id): ?array
     {
