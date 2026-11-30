@@ -9,6 +9,7 @@ A clean, reusable **PHP (native, no framework) + MySQL CRUD starter** — studen
 - Full CRUD for students: list (with search), create, edit, delete
 - **Paginated list view** — 10 students per page, with page numbers and Previous/Next links that keep the active search
 - **Sortable columns** — click NIM, Name, Email, Major, or Year to sort (click again to reverse); sort is kept across pages and searches, and only allow-listed columns are ever used in `ORDER BY`
+- **CSV export** — `Export CSV` downloads the list (all matching rows, not just the current page) as a UTF-8 CSV with a header row; it keeps the active search and sort, and values with commas or quotes are escaped automatically
 - **PDO + prepared statements everywhere** — no raw SQL interpolation
 - Server-side validation (required fields, unique NIM & email, valid email format)
 - Flash messages (success / error) via session
@@ -59,6 +60,7 @@ php-native-crud/
 │   └── footer.php        # Shared footer + Bootstrap JS
 ├── public/
 │   ├── index.php         # List students + search
+│   ├── export.php        # Download the list as CSV (keeps search + sort)
 │   ├── create.php        # Add a student
 │   ├── edit.php          # Edit a student
 │   ├── delete.php        # Delete a student (POST only)
@@ -84,7 +86,7 @@ php-native-crud/
 
 - [x] Pagination on the list view (10 per page, search-preserving links)
 - [x] Sortable columns (click a header to sort, toggle to reverse; sort kept across pages and searches)
-- [ ] CSV export of the student list
+- [x] CSV export of the student list (all matching rows, search + sort preserved)
 - [ ] Login (admin-only access) with password hashing
 
 ## License
